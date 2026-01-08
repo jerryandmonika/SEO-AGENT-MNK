@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  seo-agent:
+    build: .
+    container_name: seo-agent
+    ports:
+      - "8050:8050"
+    environment:
+      - TZ=Asia/Shanghai
+      - FLASK_PORT=8050
+      - FLASK_HOST=0.0.0.0
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8050/login"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

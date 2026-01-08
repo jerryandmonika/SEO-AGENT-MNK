@@ -1,0 +1,27 @@
+# Core Web Framework
+Flask==2.3.2
+Werkzeug==2.3.6
+gunicorn==21.2.0
+Flask-Login==0.6.3
+
+# AI & LangChain
+langchain==0.3.13
+langchain-openai==0.2.14
+langchain-community==0.3.13
+openai==1.58.1
+
+# RAG & Vector Store
+faiss-cpu==1.8.0
+tiktoken==0.7.0
+
+# Database
+SQLAlchemy==2.0.25
+
+# Utilities
+requests==2.31.0
+Pillow==10.4.0
+captcha==0.5.0
+python-dotenv==1.0.1
+
+# Optional
+colorama==0.4.6

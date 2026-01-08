@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Agent 工作台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f5f7fa;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .main-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .card {
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .result-card {
+            display: none;
+        }
+        .progress {
+            height: 30px;
+            display: none;
+        }
+        .article-image {
+            max-width: 100%;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">SEO Agent 工作台</span>
+            <div>
+                <span class="text-white me-3">欢迎, {{ username }}</span>
+                <a href="/history" class="btn btn-light btn-sm me-2">历史记录</a>
+                <a href="/logout" class="btn btn-outline-light btn-sm">登出</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="card">
+            <div class="card-body">
+                <h4 class="card-title mb-4">生成 SEO 内容</h4>
+                <form id="generateForm">
+                    <div class="mb-3">
+                        <label class="form-label">文章主题</label>
+                        <input type="text" class="form-control" id="topic" placeholder="例如: 人工智能在医疗领域的应用" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">关键词（可选）</label>
+                        <input type="text" class="form-control" id="keywords" placeholder="例如: AI, 医疗, 诊断">
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="generateBtn">开始生成</button>
+                </form>
+
+                <div class="progress mt-4" id="progressBar">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card result-card" id="resultCard">
+            <div class="card-body">
+                <h4 class="card-title">生成结果</h4>
+                <hr>
+
+                <h5>文章标题</h5>
+                <p id="resultTitle" class="lead"></p>
+
+                <h5>配图</h5>
+                <img id="resultImage" class="article-image" alt="文章配图">
+
+                <h5>文章大纲</h5>
+                <pre id="resultOutline" class="bg-light p-3 rounded"></pre>
+
+                <h5>文章正文</h5>
+                <div id="resultContent" class="border p-3 rounded"></div>
+
+                <div class="mt-4">
+                    <button class="btn btn-success" onclick="copyContent()">复制内容</button>
+                    <a href="/history" class="btn btn-secondary">查看历史</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        let currentContent = '';
+
+        document.getElementById('generateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const topic = document.getElementById('topic').value;
+            const keywords = document.getElementById('keywords').value;
+            const generateBtn = document.getElementById('generateBtn');
+            const progressBar = document.getElementById('progressBar');
+            const progressBarInner = progressBar.querySelector('.progress-bar');
+            const resultCard = document.getElementById('resultCard');
+
+            // 显示进度条
+            generateBtn.disabled = true;
+            generateBtn.textContent = '生成中...';
+            progressBar.style.display = 'block';
+            resultCard.style.display = 'none';
+
+            // 模拟进度
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += 5;
+                if (progress <= 90) {
+                    progressBarInner.style.width = progress + '%';
+                }
+            }, 500);
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({topic, keywords})
+                });
+
+                const data = await response.json();
+                clearInterval(progressInterval);
+                progressBarInner.style.width = '100%';
+
+                if (data.success) {
+                    // 显示结果
+                    document.getElementById('resultTitle').textContent = data.title;
+                    document.getElementById('resultImage').src = data.image_url;
+                    document.getElementById('resultOutline').textContent = data.outline;
+                    document.getElementById('resultContent').innerHTML = marked.parse(data.content);
+
+                    currentContent = data.content;
+                    resultCard.style.display = 'block';
+
+                    setTimeout(() => {
+                        progressBar.style.display = 'none';
+                        generateBtn.disabled = false;
+                        generateBtn.textContent = '开始生成';
+                    }, 1000);
+                } else {
+                    alert('生成失败: ' + data.message);
+                    progressBar.style.display = 'none';
+                    generateBtn.disabled = false;
+                    generateBtn.textContent = '开始生成';
+                }
+            } catch (error) {
+                clearInterval(progressInterval);
+                alert('请求失败: ' + error.message);
+                progressBar.style.display = 'none';
+                generateBtn.disabled = false;
+                generateBtn.textContent = '开始生成';
+            }
+        });
+
+        function copyContent() {
+            navigator.clipboard.writeText(currentContent).then(() => {
+                alert('内容已复制到剪贴板');
+            });
+        }
+    </script>
+</body>
+</html>
